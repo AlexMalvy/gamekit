@@ -62,6 +62,11 @@ field a value of its own (it raises at startup), and `Ref.screen = ...` updates 
 the library reads. A bare annotation of a `Core` field is allowed, to give your editor its real type:
 `inputs: GameControls`, `assets: "Assets"`.
 
+Besides your actions, every `Controls` has built-ins: `escape`, `enter`, `debug` (F3),
+`toggle_fullscreen` (F11 / Alt+Enter), `left_click`, `left_held` and `right_click`. A UI element that
+handled a click can hide it from the rest of the frame with `Ref.inputs.left_click = False` (same for
+`right_click`), so a click on a button doesn't also act on the game behind it.
+
 ## What's inside
 
 **Core**

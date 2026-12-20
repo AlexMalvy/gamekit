@@ -5,6 +5,18 @@ bump (`0.2.0`) may change behavior and a patch bump (`0.1.1`) only fixes bugs.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-20
+
+Input gaps found while moving Unbroken.
+
+### Added
+
+- `right_click` built-in: true on the frame the right mouse button goes down.
+- Clicks can be consumed: `Ref.inputs.left_click = False` (or `right_click`) hides the click from the
+  rest of the frame, so a UI element that handled it doesn't also trigger the game behind it. Only
+  `False` is accepted.
+- `right_click` is now a reserved name, so a game action can't be called that.
+
 ## [0.3.0] - 2026-12-20
 
 Editor typing for games, asked for while moving Crusader's Wrath. **Breaking:** controls are declared differently (see below).

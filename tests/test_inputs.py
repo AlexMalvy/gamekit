@@ -220,3 +220,36 @@ def test_subclass_adds_actions_after_its_parent():
 def test_controls_without_actions():
     controls = Controls()
     assert controls.actions == [] and controls.escape is False
+
+
+def click(button):
+    return pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=button, pos=(0, 0))
+
+
+def test_right_click_pressed_one_frame(inputs):
+    inputs.handle_event(click(3))
+    assert inputs.right_click and not inputs.left_click
+    inputs.refresh()
+    assert not inputs.right_click
+
+
+def test_click_can_be_consumed(inputs):
+    inputs.handle_event(click(1))
+    inputs.handle_event(click(3))
+    inputs.left_click = False
+    inputs.right_click = False
+    assert not inputs.left_click and not inputs.right_click
+    # Consuming the click doesn't release the button
+    assert inputs.left_held
+
+
+@pytest.mark.parametrize("name", ["left_click", "right_click"])
+def test_click_cannot_be_forced_true(inputs, name):
+    with pytest.raises(ValueError):
+        setattr(inputs, name, True)
+
+
+def test_right_click_name_is_reserved():
+    with pytest.raises(ValueError, match="right_click"):
+        class Bad(Controls):
+            right_click = Action("R", {"azerty": K_e, "qwerty": K_e})

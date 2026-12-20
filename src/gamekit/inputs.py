@@ -17,13 +17,13 @@ import pygame
 from gamekit.core import Core
 
 PRESETS = ("azerty", "qwerty")
-BUILTINS = ("escape", "enter", "debug", "toggle_fullscreen", "left_click", "left_held")
+BUILTINS = ("escape", "enter", "debug", "toggle_fullscreen", "left_click", "left_held", "right_click")
 # Instance attributes of Controls; an action with one of these names would be unreadable
 _RESERVED = ("actions", "mapping", "target")
 # Keys with a built-in meaning, which no action may be rebound to
 _BUILTIN_KEYS = (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_F3, pygame.K_F11)
 # Built-ins that are only true on the frame they happen
-_BUILTIN_PRESSES = ("escape", "enter", "debug", "toggle_fullscreen", "left_click")
+_BUILTIN_PRESSES = ("escape", "enter", "debug", "toggle_fullscreen", "left_click", "right_click")
 
 
 class Action:
@@ -121,11 +121,31 @@ class Controls:
 
     @property
     def left_click(self) -> bool:
+        """True on the frame the left button went down, until something consumes it."""
         return self._state["left_click"]
+
+    @left_click.setter
+    def left_click(self, value: bool) -> None:
+        self._consume("left_click", value)
 
     @property
     def left_held(self) -> bool:
         return self._state["left_held"]
+
+    @property
+    def right_click(self) -> bool:
+        """True on the frame the right button went down, until something consumes it."""
+        return self._state["right_click"]
+
+    @right_click.setter
+    def right_click(self, value: bool) -> None:
+        self._consume("right_click", value)
+
+    def _consume(self, name: str, value: bool) -> None:
+        # Only False is allowed: a UI element that handled a click hides it from the rest of the frame
+        if value:
+            raise ValueError(f"{name} can only be set to False, to consume the click")
+        self._state[name] = False
 
     def pressed(self, action: Action | str) -> bool:
         """True on the frame one of the action's keys went down, whatever the action's mode."""
@@ -162,6 +182,9 @@ class Controls:
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             self._state["left_click"] = True
             self._state["left_held"] = True
+
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
+            self._state["right_click"] = True
 
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             self._state["left_held"] = False
