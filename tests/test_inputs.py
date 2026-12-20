@@ -154,3 +154,41 @@ def test_preset_change_releases_hold_actions(inputs):
     inputs.handle_event(down(K_q))
     inputs.use_preset("qwerty")
     assert not inputs.left
+
+
+def test_press_action_can_be_read_as_held(inputs):
+    inputs.handle_event(down(K_SPACE))
+    inputs.refresh()
+    assert not inputs.pressed("jump") and inputs.held("jump")
+    assert not inputs.jump  # its declared mode is still "press"
+
+
+def test_hold_action_can_be_read_as_pressed(inputs):
+    inputs.handle_event(down(K_q))
+    assert inputs.pressed("left") and inputs.held("left")
+    inputs.refresh()
+    assert not inputs.pressed("left") and inputs.held("left")
+    inputs.handle_event(up(K_q))
+    assert not inputs.held("left")
+
+
+def test_held_until_every_bound_key_is_up(inputs):
+    inputs.handle_event(down(K_q))
+    inputs.handle_event(down(K_LEFT))
+    inputs.handle_event(up(K_q))
+    assert inputs.held("left") and inputs.left
+    inputs.handle_event(up(K_LEFT))
+    assert not inputs.held("left") and not inputs.left
+
+
+def test_focus_loss_clears_held_for_press_actions(inputs):
+    inputs.handle_event(down(K_SPACE))
+    inputs.handle_event(pygame.event.Event(pygame.WINDOWFOCUSLOST))
+    assert not inputs.held("jump")
+
+
+def test_pressed_unknown_action_raises_keyerror(inputs):
+    with pytest.raises(KeyError):
+        inputs.pressed("nope")
+    with pytest.raises(KeyError):
+        inputs.held("nope")

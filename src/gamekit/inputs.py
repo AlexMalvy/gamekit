@@ -45,7 +45,10 @@ class Inputs:
         self.actions: list[Action] = list(actions)
         self._by_name: dict[str, Action] = {action.name: action for action in actions}
         self._keys: dict[str, int] = {}
-        self._state: dict[str, bool] = {name: False for name in (*BUILTINS, *names)}
+        self._state: dict[str, bool] = {name: False for name in BUILTINS}
+        # Per action: the bound keys currently down, and whether one went down this frame
+        self._down: dict[str, set[int]] = {name: set() for name in names}
+        self._pressed: dict[str, bool] = {name: False for name in names}
 
         # Key rebinding
         self.mapping: bool = False
@@ -58,7 +61,18 @@ class Inputs:
         state = self.__dict__.get("_state")
         if state is not None and name in state:
             return state[name]
+        actions = self.__dict__.get("_by_name")
+        if actions is not None and name in actions:
+            return self.held(name) if actions[name].mode == "hold" else self.pressed(name)
         raise AttributeError(name)
+
+    def pressed(self, name: str) -> bool:
+        """True on the frame one of the action's keys went down, whatever the action's mode."""
+        return self._pressed[name]
+
+    def held(self, name: str) -> bool:
+        """True while any of the action's keys is down, whatever the action's mode."""
+        return bool(self._down[name])
 
     # Frame update
 
@@ -73,9 +87,8 @@ class Inputs:
         """Reset everything that is only true on the frame it happened."""
         for name in _BUILTIN_PRESSES:
             self._state[name] = False
-        for action in self.actions:
-            if action.mode == "press":
-                self._state[action.name] = False
+        for name in self._pressed:
+            self._pressed[name] = False
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.QUIT:
@@ -97,8 +110,7 @@ class Inputs:
 
         elif event.type == pygame.KEYUP:
             for action in self.actions:
-                if action.mode == "hold" and self._matches(action, event.key):
-                    self._state[action.name] = False
+                self._down[action.name].discard(event.key)
 
     def _key_down(self, event: pygame.event.Event) -> None:
         # Global shortcut, checked first so it works mid-rebind and Alt+Enter doesn't count as Enter
@@ -125,12 +137,13 @@ class Inputs:
 
         for action in self.actions:
             if self._matches(action, event.key):
-                self._state[action.name] = True
+                self._down[action.name].add(event.key)
+                self._pressed[action.name] = True
 
     def release_holds(self) -> None:
-        for action in self.actions:
-            if action.mode == "hold":
-                self._state[action.name] = False
+        """Forget every key held down, e.g. when key-up events may be missed."""
+        for keys in self._down.values():
+            keys.clear()
 
     def _matches(self, action: Action, key: int) -> bool:
         return key == self._keys[action.name] or key in action.fixed
