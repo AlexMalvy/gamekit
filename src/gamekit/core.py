@@ -42,19 +42,37 @@ def _own_annotation_names(klass: type) -> set[str]:
     return set(annotationlib.get_annotations(klass, format=annotationlib.Format.FORWARDREF))  # novermin
 
 
+_core_fields: frozenset[str] | None = None
+
+
+def _engine_fields() -> frozenset[str]:
+    """Core's field names, computed once: they're checked on every Ref write."""
+    global _core_fields
+    if _core_fields is None:
+        _core_fields = frozenset(_own_annotation_names(Core))
+    return _core_fields
+
+
 class CoreMeta(type):
     def __new__(mcs, name, bases, namespace, **kwargs):
         cls = super().__new__(mcs, name, bases, namespace, **kwargs)
         core = globals().get("Core")
         if core is not None:
-            declared = _own_annotation_names(cls) | {key for key in namespace if not key.startswith("__")}
-            for field in sorted(declared & _own_annotation_names(core)):
-                raise TypeError(f"'{field}' is a gamekit.Core field; pick another name")
+            # A value would shadow the engine's field. A bare annotation (`assets: "Assets"`) only
+            # narrows its type for the game's editor, and is allowed.
+            assigned = {key for key in namespace if not key.startswith("__")}
+            for field in sorted(assigned & _engine_fields()):
+                raise TypeError(f"'{field}' is a gamekit.Core field; pick another name "
+                                f"(a bare annotation, without a value, can narrow its type)")
         return cls
 
     def __setattr__(cls, name, value):
-        # Write to the class that declares the attribute, so `Ref.screen = x`
-        # updates Core (which the library reads) instead of shadowing it on Ref
+        # Engine fields always live on Core, even when a game re-annotates them for typing
+        core = globals().get("Core")
+        if core is not None and cls is not core and name in _engine_fields():
+            type.__setattr__(core, name, value)
+            return
+        # Otherwise write to the class that declares the attribute, so a game field stays on Ref
         for klass in cls.__mro__:
             if name in vars(klass) or (isinstance(klass, CoreMeta) and name in _own_annotation_names(klass)):
                 type.__setattr__(klass, name, value)
