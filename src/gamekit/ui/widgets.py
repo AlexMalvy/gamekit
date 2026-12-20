@@ -40,6 +40,8 @@ class Button:
         if not was_hovered:
             _play(self.hover_sound or Core.theme.hover_sound)
         if Core.inputs.left_click and self.action:
+            # Consumed first: the action may switch scenes, and the next scene runs this same frame
+            Core.inputs.left_click = False
             _play(self.click_sound or Core.theme.click_sound)
             self.action(*self.args)
 

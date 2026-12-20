@@ -15,11 +15,13 @@ Input gaps found while moving Unbroken.
 - Clicks can be consumed: `Ref.inputs.left_click = False` (or `right_click`) hides the click from the
   rest of the frame, so a UI element that handled it doesn't also trigger the game behind it. Only
   `False` is accepted.
-- `right_click` is now a reserved name, so a game action can't be called that.
 - `find_path(..., blocked=cells)`: the cells that can't be crossed, as a collection (units' cells, say).
 
 ### Changed
 
+- `Button` consumes the click it acts on. Before, a click on a menu's button that switched scenes
+  (Back, say) also reached the scene that took over in the same frame.
+- `right_click` is now a reserved name, so a game action can't be called that.
 - `find_path` reuses one pathfinding grid per `Grid` between searches instead of rebuilding it each
   time: a search on a 100×100 map drops from about 20 ms to about 3 ms. Prefer `blocked` over
   `is_blocked` on big maps, since `is_blocked` is still asked of every cell.
