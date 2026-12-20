@@ -17,6 +17,7 @@ Editor typing for games, asked for while moving Crusader's Wrath. **Breaking:** 
 ### Added
 - A game's `Ref` can re-annotate a `Core` field without a value to narrow its type, e.g. `assets: "Assets"`. Writes still go to `Core`; giving it a value still raises.
 - `py.typed`: type checkers use gamekit's own type hints.
+- Engine fields on `Core` (`screen`, `manager`, `audio`...) are typed without `| None`: they're always set before the game's code runs, so editors no longer warn on every `Ref.screen.blit(...)`.
 
 ## [0.2.1] - 2026-12-20
 

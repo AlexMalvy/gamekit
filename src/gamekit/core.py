@@ -80,11 +80,13 @@ class CoreMeta(type):
 
 
 class Core(metaclass=CoreMeta):
+    # Engine objects are typed without `| None`: run_async creates them all before the game's
+    # setup() runs, so game code never sees None, and editors shouldn't warn on every use
     app_name: str = ""
 
-    screen: pygame.Surface | None = None
-    display: Display | None = None
-    clock: pygame.time.Clock | None = None
+    screen: pygame.Surface = None
+    display: Display = None
+    clock: pygame.time.Clock = None
     deltatime: float = 0.0
     running: bool = False
 
@@ -92,17 +94,17 @@ class Core(metaclass=CoreMeta):
     # editor (`inputs: "GameControls"`) in every type-checking mode, and so games that don't
     # narrow it don't get false errors on their own actions
     inputs: Any = None
-    mouse: pygame.Rect | None = None
+    mouse: pygame.Rect = None
 
-    audio: Audio | None = None
+    audio: Audio = None
     # The game's own asset container; the library never reads it. Narrow it in the game's Ref
     # with a bare annotation (`assets: "Assets"`) for editor completion
     assets: Any = None
 
-    manager: SceneManager | None = None
-    camera: Camera | None = None
-    theme: Theme | None = None
-    font: pygame.Font | None = None
+    manager: SceneManager = None
+    camera: Camera = None
+    theme: Theme = None
+    font: pygame.Font = None
 
     world_scale: float = 1.0
     debug: bool = False
