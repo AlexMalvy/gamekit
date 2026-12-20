@@ -15,6 +15,8 @@ pygame.init()
 @pytest.fixture(autouse=True)
 def core_reset():
     """Restore every Core attribute after each test, so tests can't leak shared state."""
+    # The app loop calls pygame.quit() on exit; make sure every test starts initialised
+    pygame.init()
     saved = {name: value for name, value in vars(Core).items() if not name.startswith("__")}
     yield
     for name, value in saved.items():
