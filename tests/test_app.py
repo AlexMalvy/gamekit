@@ -80,3 +80,43 @@ def test_stops_when_running_false():
     scene = Quitter(log)
     run(config(), scene, log, frames=10)
     assert scene.updates == 1
+
+
+def test_setup_sees_saved_settings(saves):
+    # Scenes built in setup() (like the settings scene) must show the saved values
+    (saves / "settings.json").write_text('{"music_volume": 0.3, "sfx_volume": 0.5}')
+    seen = []
+
+    def setup():
+        seen.append((Core.audio.music_volume, Core.audio.sfx_volume))
+        Core.manager.register("main", Counter([]))
+
+    asyncio.run(run_async(config(), setup, max_frames=1))
+    assert seen == [(0.3, 0.5)]
+
+
+def test_sounds_loaded_in_setup_get_saved_sfx_volume(saves, tmp_path):
+    import wave
+
+    from gamekit.assets import load_sound
+
+    path = tmp_path / "beep.wav"
+    with wave.open(str(path), "wb") as file:
+        file.setnchannels(1)
+        file.setsampwidth(2)
+        file.setframerate(22050)
+        file.writeframes(b"\x00\x00" * 2205)
+    (saves / "settings.json").write_text('{"sfx_volume": 0.5}')
+    volumes = []
+
+    class Probe(Counter):
+        def update(self):
+            volumes.append(self.sound.get_volume())
+
+    def setup():
+        scene = Probe([])
+        scene.sound = load_sound(path, base_volume=0.8)
+        Core.manager.register("main", scene)
+
+    asyncio.run(run_async(config(), setup, max_frames=1))
+    assert volumes == [pytest.approx(0.4, abs=0.01)]
