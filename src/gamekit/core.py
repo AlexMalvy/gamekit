@@ -31,10 +31,10 @@ def _own_annotation_names(klass: type) -> set[str]:
     class __dict__ unless the module uses `from __future__ import annotations`.
     """
     try:
-        import annotationlib  # Python 3.14+
+        import annotationlib  # novermin  (Python 3.14+, guarded by the ImportError fallback)
     except ImportError:
         return set(vars(klass).get("__annotations__", {}))
-    return set(annotationlib.get_annotations(klass, format=annotationlib.Format.FORWARDREF))
+    return set(annotationlib.get_annotations(klass, format=annotationlib.Format.FORWARDREF))  # novermin
 
 
 class CoreMeta(type):

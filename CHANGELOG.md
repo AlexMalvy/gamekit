@@ -1,0 +1,25 @@
+# Changelog
+
+All notable changes to gamekit. Versions follow [semver](https://semver.org): while on `0.x`, a minor
+bump (`0.2.0`) may change behavior and a patch bump (`0.1.1`) only fixes bugs.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-20
+
+First release, extracted from Ping, Crusader's Wrath and Unbroken.
+
+### Core
+- `Core` shared state, subclassed by each game as `Ref(Core)`, with writes routed to the class that declares the field.
+- `AppConfig` and `run_async` / `run`: startup and the async main loop (desktop and pygbag).
+- Scenes: `Scene` and a registry-based `SceneManager` that remembers the previous scene.
+- `Display`: fixed render resolution, scaled fullscreen, F11 / Alt+Enter.
+- `Inputs`: declared actions (`press` / `hold`), AZERTY/QWERTY presets, rebinding with key swapping.
+- `Audio` volumes and asset loaders (`load_image`, `load_sheet`, `load_sound`, `load_font`).
+- Saves: versioned JSON settings (volumes, keybindings, fullscreen), crash-safe writes, browser localStorage on web.
+- `render_text` cache, `Theme`, world-scale helpers, `Camera` with world/screen conversion.
+
+### Optional
+- UI: `Button`, `ToggleButton`, `Slider`, `TabBar`, layout helpers, `Typewriter`, drop-in `SettingsScene`.
+- `FrameProfiler` (F3), `Animation`, `Cooldown`, camera follow / free scroll.
+- Grid tools: `Position`, `Direction`, `Grid`; A* `find_path` with the `grid` extra.

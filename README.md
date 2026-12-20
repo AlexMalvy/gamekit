@@ -1,1 +1,96 @@
 # gamekit
+
+The shared foundation of pygame-ce games: app loop, scenes, inputs, saving, menus and more. It was extracted from Ping, Crusader's Wrath and Unbroken so new games, including game jams, start from one maintained base instead of a cleaned-up copy of the last project.
+
+For a ready-to-run starting point, use [gamekit-template](https://github.com/AlexMalvy/gamekit-template).
+
+## Install
+
+Pin a released version in your game's `requirements.txt`:
+
+```
+gamekit @ git+https://github.com/AlexMalvy/gamekit@v0.1.0
+```
+
+Add `[grid]` (`gamekit[grid] @ git+...`) if you use pathfinding.
+
+## A minimal game
+
+```python
+import asyncio
+
+import pygame
+
+from gamekit import Action, AppConfig, Core, Scene, run_async
+
+
+class Ref(Core):
+    # Game fields go here; engine fields (screen, inputs, deltatime...) come from Core
+    player: pygame.FRect = None
+
+
+class Game(Scene):
+    def reset(self):
+        Ref.player = pygame.FRect(100, 100, 40, 40)
+
+    def update(self):
+        Ref.player.x += (Ref.inputs.right - Ref.inputs.left) * 300 * Ref.deltatime
+        if Ref.inputs.escape:
+            Ref.manager.switch("quit")
+
+    def draw(self):
+        Ref.screen.fill("black")
+        pygame.draw.rect(Ref.screen, "gold", Ref.player)
+
+
+ACTIONS = [
+    Action("left", "Left", {"azerty": pygame.K_q, "qwerty": pygame.K_a}, fixed=(pygame.K_LEFT,), mode="hold"),
+    Action("right", "Right", {"azerty": pygame.K_d, "qwerty": pygame.K_d}, fixed=(pygame.K_RIGHT,), mode="hold"),
+]
+
+
+def setup():
+    Ref.manager.register("game", Game())
+
+
+asyncio.run(run_async(AppConfig("My Game", "MyGame", ACTIONS, first_scene="game", resolution=(960, 540)), setup))
+```
+
+`Ref` works like the `Ref` class in existing games, with one guardrail: a game can't redeclare a
+`Core` field (it raises at startup), and `Ref.screen = ...` updates `Core.screen`, which the library reads.
+
+## What's inside
+
+**Core**
+
+| Module | What it does |
+|---|---|
+| `gamekit.core` | `Core` shared state |
+| `gamekit.app` | `AppConfig`, `run_async`, `run`: startup and main loop (desktop and pygbag) |
+| `gamekit.scenes` | `Scene`, `SceneManager` (`register`, `switch`, `previous`) |
+| `gamekit.inputs` | `Action`, `Inputs`: press/hold actions, AZERTY/QWERTY, rebinding |
+| `gamekit.display` | Fixed render resolution, scaled fullscreen (F11 / Alt+Enter) |
+| `gamekit.audio`, `gamekit.assets` | Volumes; `load_image`, `load_sheet`, `load_sound`, `load_font` |
+| `gamekit.save` | Settings saved for you; `read_json` / `write_json` for your own files |
+| `gamekit.text`, `gamekit.theme`, `gamekit.scaling` | Text cache, UI look and sounds, world scale |
+| `gamekit.camera` | World ↔ screen conversion, follow, free scroll |
+
+**Optional**
+
+| Module | What it does |
+|---|---|
+| `gamekit.ui.widgets`, `gamekit.ui.layout` | Button, toggle, slider, tabs; layout helpers |
+| `gamekit.ui.settings` | Drop-in settings scene (fullscreen, controls, audio) |
+| `gamekit.ui.typewriter` | Text that types itself out |
+| `gamekit.debug` | F3 frame profiler |
+| `gamekit.animation`, `gamekit.timers` | Sprite animation, cooldowns with charges |
+| `gamekit.grid` | Positions, directions, grid queries; `gamekit.grid.path.find_path` with `[grid]` |
+
+## Web builds stay on Python 3.12
+
+pygbag runs games in the browser on its own CPython 3.12, so gamekit only uses Python 3.12
+features. CI enforces it. Desktop games can run on newer versions.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md). MIT licensed.
