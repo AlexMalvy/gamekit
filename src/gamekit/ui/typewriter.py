@@ -43,10 +43,9 @@ class Typewriter:
         elif self.timeout and self.visible:
             if self.remaining_timeout is None:
                 self.remaining_timeout = self.timeout
-            elif self.remaining_timeout < 0:
+            self.remaining_timeout -= Core.deltatime
+            if self.remaining_timeout <= 0:
                 self.visible = False
-            else:
-                self.remaining_timeout -= Core.deltatime
 
     def draw(self) -> None:
         if not self.visible:
