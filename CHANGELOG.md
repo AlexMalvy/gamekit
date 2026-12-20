@@ -5,6 +5,20 @@ bump (`0.2.0`) may change behavior and a patch bump (`0.1.1`) only fixes bugs.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-20
+
+Editor typing for games, asked for while moving Crusader's Wrath. **Breaking:** controls are declared differently (see below).
+
+### Changed
+- **Controls are a class.** Declare `class GameControls(gamekit.Controls)` with one `Action` per attribute, and pass `AppConfig(controls=GameControls)` instead of `actions=[...]`. `Action(label, keys, *, fixed, mode)` takes its name from the attribute (before: `Action(name, label, keys, ...)`). `Inputs` is now `Controls`.
+- `Ref.inputs.<action>` is typed `bool` and the built-ins (`escape`, `enter`...) are typed properties. Editors autocomplete the game's actions and flag misspelled ones (with `inputs: "GameControls"` annotated in the game's `Ref`).
+- `pressed`, `held`, `key_for` and `activate_input_setter` accept the `Action` (`held(GameControls.up)`) as well as its name.
+
+### Added
+- A game's `Ref` can re-annotate a `Core` field without a value to narrow its type, e.g. `assets: "Assets"`. Writes still go to `Core`; giving it a value still raises.
+- `py.typed`: type checkers use gamekit's own type hints.
+- Engine fields on `Core` (`screen`, `manager`, `audio`...) are typed without `| None`: they're always set before the game's code runs, so editors no longer warn on every `Ref.screen.blit(...)`.
+
 ## [0.2.1] - 2026-12-20
 
 ### Fixed

@@ -3,10 +3,12 @@ import pytest
 from pygame.locals import K_LEFT, K_RETURN, K_ESCAPE, K_SPACE, K_a, K_e, K_q, KMOD_ALT
 
 from gamekit import Core
-from gamekit.inputs import Action, Inputs
+from gamekit.inputs import Action, Controls
 
-LEFT = Action("left", "Left", {"azerty": K_q, "qwerty": K_a}, fixed=(K_LEFT,), mode="hold")
-JUMP = Action("jump", "Jump", {"azerty": K_SPACE, "qwerty": K_SPACE})
+
+class GameControls(Controls):
+    left = Action("Left", {"azerty": K_q, "qwerty": K_a}, fixed=(K_LEFT,), mode="hold")
+    jump = Action("Jump", {"azerty": K_SPACE, "qwerty": K_SPACE})
 
 
 def down(key, mod=0):
@@ -19,7 +21,7 @@ def up(key):
 
 @pytest.fixture
 def inputs():
-    return Inputs([LEFT, JUMP])
+    return GameControls()
 
 
 def test_press_action_true_one_frame(inputs):
@@ -84,17 +86,14 @@ def test_quit_event_stops_running(inputs):
 
 def test_builtin_name_rejected():
     with pytest.raises(ValueError, match="escape"):
-        Inputs([Action("escape", "Esc", {"azerty": K_e, "qwerty": K_e})])
-
-
-def test_duplicate_action_rejected():
-    with pytest.raises(ValueError, match="jump"):
-        Inputs([JUMP, JUMP])
+        class Bad(Controls):
+            escape = Action("Esc", {"azerty": K_e, "qwerty": K_e})
 
 
 def test_method_name_rejected():
     with pytest.raises(ValueError, match="update"):
-        Inputs([Action("update", "U", {"azerty": K_e, "qwerty": K_e})])
+        class Bad(Controls):
+            update = Action("U", {"azerty": K_e, "qwerty": K_e})
 
 
 def test_bindings_roundtrip_ignores_garbage(inputs):
@@ -121,7 +120,7 @@ def test_mouse_click_and_held(inputs):
 @pytest.mark.parametrize("name", ["target", "mapping", "actions"])
 def test_instance_attribute_names_rejected(name):
     with pytest.raises(ValueError, match=name):
-        Inputs([Action(name, "X", {"azerty": K_e, "qwerty": K_e})])
+        type("Bad", (Controls,), {name: Action("X", {"azerty": K_e, "qwerty": K_e})})
 
 
 def test_rebind_to_fixed_key_refused(inputs):
@@ -192,3 +191,32 @@ def test_pressed_unknown_action_raises_keyerror(inputs):
         inputs.pressed("nope")
     with pytest.raises(KeyError):
         inputs.held("nope")
+
+
+
+def test_actions_in_declaration_order_and_named_by_attribute(inputs):
+    assert [action.name for action in inputs.actions] == ["left", "jump"]
+    assert GameControls.jump.label == "Jump"
+
+
+def test_class_attribute_is_the_action_instance_attribute_is_its_state(inputs):
+    assert isinstance(GameControls.jump, Action)
+    assert inputs.jump is False
+
+
+def test_pressed_and_held_accept_the_action(inputs):
+    inputs.handle_event(down(K_SPACE))
+    assert inputs.pressed(GameControls.jump) and inputs.held(GameControls.jump)
+    assert inputs.key_for(GameControls.jump) == K_SPACE
+
+
+def test_subclass_adds_actions_after_its_parent():
+    class More(GameControls):
+        dash = Action("Dash", {"azerty": K_e, "qwerty": K_e})
+
+    assert [action.name for action in More().actions] == ["left", "jump", "dash"]
+
+
+def test_controls_without_actions():
+    controls = Controls()
+    assert controls.actions == [] and controls.escape is False

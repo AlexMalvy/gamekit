@@ -6,9 +6,11 @@ from pygame.locals import K_SPACE, K_e
 from gamekit import Core, save
 from gamekit.audio import Audio
 from gamekit.display import Display
-from gamekit.inputs import Action, Inputs
+from gamekit.inputs import Action, Controls
 
-JUMP = Action("jump", "Jump", {"azerty": K_SPACE, "qwerty": K_SPACE})
+
+class JumpControls(Controls):
+    jump = Action("Jump", {"azerty": K_SPACE, "qwerty": K_SPACE})
 
 
 @pytest.fixture(autouse=True)
@@ -16,13 +18,13 @@ def setup(tmp_path, monkeypatch):
     monkeypatch.setattr(save, "save_path", lambda name: tmp_path / name)
     Core.app_name = "MyGame"
     Core.audio = Audio()
-    Core.inputs = Inputs([JUMP])
+    Core.inputs = JumpControls()
     Core.display = Display((320, 180))
 
 
 def reset():
     Core.audio = Audio()
-    Core.inputs = Inputs([JUMP])
+    Core.inputs = JumpControls()
 
 
 def test_settings_roundtrip():

@@ -21,12 +21,19 @@ import asyncio
 
 import pygame
 
-from gamekit import Action, AppConfig, Core, Scene, run_async
+from gamekit import Action, AppConfig, Controls, Core, Scene, run_async
+
+
+class GameControls(Controls):
+    left = Action("Left", {"azerty": pygame.K_q, "qwerty": pygame.K_a}, fixed=(pygame.K_LEFT,), mode="hold")
+    right = Action("Right", {"azerty": pygame.K_d, "qwerty": pygame.K_d}, fixed=(pygame.K_RIGHT,), mode="hold")
 
 
 class Ref(Core):
     # Game fields go here; engine fields (screen, inputs, deltatime...) come from Core
     player: pygame.FRect = None
+    # Type-only: tells your editor which controls the game has (typos get flagged)
+    inputs: GameControls
 
 
 class Game(Scene):
@@ -43,21 +50,17 @@ class Game(Scene):
         pygame.draw.rect(Ref.screen, "gold", Ref.player)
 
 
-ACTIONS = [
-    Action("left", "Left", {"azerty": pygame.K_q, "qwerty": pygame.K_a}, fixed=(pygame.K_LEFT,), mode="hold"),
-    Action("right", "Right", {"azerty": pygame.K_d, "qwerty": pygame.K_d}, fixed=(pygame.K_RIGHT,), mode="hold"),
-]
-
-
 def setup():
     Ref.manager.register("game", Game())
 
 
-asyncio.run(run_async(AppConfig("My Game", "MyGame", ACTIONS, first_scene="game", resolution=(960, 540)), setup))
+asyncio.run(run_async(AppConfig("My Game", "MyGame", GameControls, first_scene="game", resolution=(960, 540)), setup))
 ```
 
-`Ref` works like the `Ref` class in existing games, with one guardrail: a game can't redeclare a
-`Core` field (it raises at startup), and `Ref.screen = ...` updates `Core.screen`, which the library reads.
+`Ref` works like the `Ref` class in existing games, with one guardrail: a game can't give a `Core`
+field a value of its own (it raises at startup), and `Ref.screen = ...` updates `Core.screen`, which
+the library reads. A bare annotation of a `Core` field is allowed, to give your editor its real type:
+`inputs: GameControls`, `assets: "Assets"`.
 
 ## What's inside
 
@@ -68,7 +71,7 @@ asyncio.run(run_async(AppConfig("My Game", "MyGame", ACTIONS, first_scene="game"
 | `gamekit.core` | `Core` shared state |
 | `gamekit.app` | `AppConfig`, `run_async`, `run`: startup and main loop (desktop and pygbag) |
 | `gamekit.scenes` | `Scene`, `SceneManager` (`register`, `switch`, `previous`) |
-| `gamekit.inputs` | `Action`, `Inputs`: press/hold actions, AZERTY/QWERTY, rebinding |
+| `gamekit.inputs` | `Controls`, `Action`: typed press/hold actions, AZERTY/QWERTY, rebinding |
 | `gamekit.display` | Fixed render resolution, scaled fullscreen (F11 / Alt+Enter) |
 | `gamekit.audio`, `gamekit.assets` | Volumes; `load_image`, `load_sheet`, `load_sound`, `load_font` |
 | `gamekit.save` | Settings saved for you; `read_json` / `write_json` for your own files |

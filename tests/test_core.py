@@ -36,10 +36,29 @@ def test_redeclaring_core_field_raises():
             screen = None
 
 
-def test_redeclaring_by_annotation_only_raises():
+def test_type_only_annotation_of_core_field_is_allowed():
+    # A game may narrow a Core field's type for its editor, e.g. `assets: "Assets"`
+    class Ref(Core):
+        assets: "Assets"  # noqa: F821
+
+    Ref.assets = "loaded"
+    assert Core.assets == "loaded"
+    assert "assets" not in vars(Ref)
+    assert Ref.assets == "loaded"
+
+
+def test_type_only_annotation_still_writes_engine_fields_to_core():
+    class Ref(Core):
+        screen: object
+
+    Ref.screen = "surface"
+    assert Core.screen == "surface" and "screen" not in vars(Ref)
+
+
+def test_redeclaring_core_field_with_annotation_and_value_raises():
     with pytest.raises(TypeError, match="inputs"):
         class Ref(Core):
-            inputs: object
+            inputs: object = None
 
 
 def test_settings_and_ui_are_free_for_games():

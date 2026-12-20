@@ -2,7 +2,7 @@ import pygame
 import pytest
 
 from gamekit import Core
-from gamekit.inputs import Inputs
+from gamekit.inputs import Controls
 from gamekit.scenes import Scene, SceneManager
 
 
@@ -19,7 +19,7 @@ class Recorder(Scene):
 
 @pytest.fixture
 def manager():
-    Core.inputs = Inputs([])
+    Core.inputs = Controls()
     log = []
     manager = SceneManager()
     manager.register("a", Recorder("a", log))

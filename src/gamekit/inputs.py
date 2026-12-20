@@ -1,12 +1,16 @@
-"""Keyboard and mouse state, with actions declared by each game.
+"""Keyboard and mouse state, with controls declared by each game as a class:
 
-    Action("jump", "Jump", {"azerty": K_SPACE, "qwerty": K_SPACE})
-    Action("left", "Left", {"azerty": K_q, "qwerty": K_a}, fixed=(K_LEFT,), mode="hold")
+    class GameControls(gamekit.Controls):
+        left = Action("Left", {"azerty": K_q, "qwerty": K_a}, fixed=(K_LEFT,), mode="hold")
+        jump = Action("Jump", {"azerty": K_SPACE, "qwerty": K_SPACE})
 
-Game code then reads `Ref.inputs.jump` / `Ref.inputs.left` every frame.
+Game code then reads `Ref.inputs.jump` / `Ref.inputs.left` every frame. Because each action is
+a class attribute, editors autocomplete the names and flag typos (with `inputs: "GameControls"`
+annotated on the game's Ref).
 """
-from dataclasses import dataclass
-from typing import Literal
+from __future__ import annotations
+
+from typing import Literal, overload
 
 import pygame
 
@@ -14,7 +18,7 @@ from gamekit.core import Core
 
 PRESETS = ("azerty", "qwerty")
 BUILTINS = ("escape", "enter", "debug", "toggle_fullscreen", "left_click", "left_held")
-# Instance attributes of Inputs; an action with one of these names would be unreadable
+# Instance attributes of Controls; an action with one of these names would be unreadable
 _RESERVED = ("actions", "mapping", "target")
 # Keys with a built-in meaning, which no action may be rebound to
 _BUILTIN_KEYS = (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_F3, pygame.K_F11)
@@ -22,28 +26,67 @@ _BUILTIN_KEYS = (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_F
 _BUILTIN_PRESSES = ("escape", "enter", "debug", "toggle_fullscreen", "left_click")
 
 
-@dataclass(frozen=True)
 class Action:
-    name: str
-    label: str
-    # Default rebindable key for each layout preset
-    keys: dict[str, int]
-    # Extra keys that always trigger the action and can't be rebound, like the arrows
-    fixed: tuple[int, ...] = ()
-    # "press": true only on the frame the key goes down. "hold": true while it's held.
-    mode: Literal["press", "hold"] = "press"
+    """One control, declared as a class attribute of a `Controls` subclass; its name is the attribute's.
+
+    On the class (`GameControls.jump`) it's the Action; on the instance (`Ref.inputs.jump`) it's
+    the action's state: pressed this frame for "press" actions, held for "hold" actions.
+    """
+
+    def __init__(self, label: str, keys: dict[str, int], *, fixed: tuple[int, ...] = (),
+                 mode: Literal["press", "hold"] = "press"):
+        self.label = label
+        # Default rebindable key for each layout preset
+        self.keys = dict(keys)
+        # Extra keys that always trigger the action and can't be rebound, like the arrows
+        self.fixed = tuple(fixed)
+        # "press": true only on the frame the key goes down. "hold": true while it's held.
+        self.mode = mode
+        self.name = ""
+
+    def __set_name__(self, owner: type, name: str) -> None:
+        self.name = name
+
+    @overload
+    def __get__(self, controls: None, owner: type | None = None) -> Action: ...
+    @overload
+    def __get__(self, controls: Controls, owner: type | None = None) -> bool: ...
+    def __get__(self, controls, owner=None):
+        if controls is None:
+            return self
+        return controls.held(self) if self.mode == "hold" else controls.pressed(self)
+
+    def __repr__(self) -> str:
+        return f"Action({self.name!r}, {self.label!r}, mode={self.mode!r})"
 
 
-class Inputs:
-    def __init__(self, actions: list[Action], preset: str = "azerty"):
-        names = set()
-        for action in actions:
-            if action.name in BUILTINS or action.name in _RESERVED or action.name in names or hasattr(Inputs, action.name) or action.name.startswith("_"):
-                raise ValueError(f"Action name '{action.name}' is already taken; pick another name")
-            names.add(action.name)
+def _name(action: Action | str) -> str:
+    return action.name if isinstance(action, Action) else action
 
-        self.actions: list[Action] = list(actions)
-        self._by_name: dict[str, Action] = {action.name: action for action in actions}
+
+class Controls:
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        for name, value in vars(cls).items():
+            if not isinstance(value, Action):
+                continue
+            taken_by_base = any(name in vars(base) for base in Controls.__mro__)
+            if name in BUILTINS or name in _RESERVED or name.startswith("_") or taken_by_base:
+                raise ValueError(f"Action name '{name}' is already taken; pick another name")
+
+    @classmethod
+    def declared_actions(cls) -> list[Action]:
+        """Every Action of the class, parents first, in declaration order."""
+        actions: dict[str, Action] = {}
+        for klass in reversed(cls.__mro__):
+            for name, value in vars(klass).items():
+                if isinstance(value, Action):
+                    actions[name] = value
+        return list(actions.values())
+
+    def __init__(self, preset: str = "azerty"):
+        self.actions: list[Action] = self.declared_actions()
+        names = [action.name for action in self.actions]
         self._keys: dict[str, int] = {}
         self._state: dict[str, bool] = {name: False for name in BUILTINS}
         # Per action: the bound keys currently down, and whether one went down this frame
@@ -56,23 +99,41 @@ class Inputs:
 
         self.use_preset(preset)
 
-    def __getattr__(self, name: str) -> bool:
-        # Only called for names that aren't regular attributes
-        state = self.__dict__.get("_state")
-        if state is not None and name in state:
-            return state[name]
-        actions = self.__dict__.get("_by_name")
-        if actions is not None and name in actions:
-            return self.held(name) if actions[name].mode == "hold" else self.pressed(name)
-        raise AttributeError(name)
+    # Built-ins
 
-    def pressed(self, name: str) -> bool:
+    @property
+    def escape(self) -> bool:
+        return self._state["escape"]
+
+    @property
+    def enter(self) -> bool:
+        return self._state["enter"]
+
+    @property
+    def debug(self) -> bool:
+        """F3 this frame."""
+        return self._state["debug"]
+
+    @property
+    def toggle_fullscreen(self) -> bool:
+        """F11 or Alt+Enter this frame."""
+        return self._state["toggle_fullscreen"]
+
+    @property
+    def left_click(self) -> bool:
+        return self._state["left_click"]
+
+    @property
+    def left_held(self) -> bool:
+        return self._state["left_held"]
+
+    def pressed(self, action: Action | str) -> bool:
         """True on the frame one of the action's keys went down, whatever the action's mode."""
-        return self._pressed[name]
+        return self._pressed[_name(action)]
 
-    def held(self, name: str) -> bool:
+    def held(self, action: Action | str) -> bool:
         """True while any of the action's keys is down, whatever the action's mode."""
-        return bool(self._down[name])
+        return bool(self._down[_name(action)])
 
     # Frame update
 
@@ -150,8 +211,8 @@ class Inputs:
 
     # Bindings
 
-    def key_for(self, name: str) -> int:
-        return self._keys[name]
+    def key_for(self, action: Action | str) -> int:
+        return self._keys[_name(action)]
 
     def use_preset(self, preset: str) -> None:
         if preset not in PRESETS:
@@ -162,9 +223,9 @@ class Inputs:
         # A held key may no longer be bound, and its key-up would be missed
         self.release_holds()
 
-    def activate_input_setter(self, name: str) -> None:
+    def activate_input_setter(self, action: Action | str) -> None:
         self.mapping = True
-        self.target = name
+        self.target = _name(action)
 
     def cancel_input_setter(self) -> None:
         self.mapping = False
