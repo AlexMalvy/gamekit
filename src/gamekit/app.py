@@ -16,7 +16,7 @@ from gamekit.camera import Camera
 from gamekit.core import Core
 from gamekit.debug import FrameProfiler
 from gamekit.display import Display
-from gamekit.inputs import Action, Inputs
+from gamekit.inputs import Controls
 from gamekit.platform import IS_WEB
 from gamekit.scenes import SceneManager
 from gamekit.theme import Theme
@@ -27,7 +27,8 @@ class AppConfig:
     title: str
     # Names the save folder on desktop and prefixes saves in the browser; keep it stable
     app_name: str
-    actions: list[Action]
+    # The game's Controls subclass (not an instance): its actions are the game's controls
+    controls: type[Controls]
     first_scene: str
     resolution: tuple[int, int] = (1920, 1080)
     fps: int = 60
@@ -56,7 +57,7 @@ async def run_async(config: AppConfig, setup: Callable[[], None], *, max_frames:
     # renders at a reduced resolution, with every spatial value scaled to match.
     Core.world_scale = config.world_scale
 
-    Core.inputs = Inputs(config.actions)
+    Core.inputs = config.controls()
     width, height = config.resolution
     Core.display = Display((round(width * config.world_scale), round(height * config.world_scale)))
     # Before the screen exists, so the window opens directly in its saved mode

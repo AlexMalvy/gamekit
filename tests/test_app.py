@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from gamekit import AppConfig, Core, Scene, run_async, save
+from gamekit import AppConfig, Controls, Core, Scene, run_async, save
 
 
 class Counter(Scene):
@@ -27,7 +27,7 @@ def saves(tmp_path, monkeypatch):
 
 
 def config(**kwargs):
-    return AppConfig(title="Test", app_name="Test", actions=[], first_scene="main",
+    return AppConfig(title="Test", app_name="Test", controls=Controls, first_scene="main",
                      resolution=(640, 360), **kwargs)
 
 

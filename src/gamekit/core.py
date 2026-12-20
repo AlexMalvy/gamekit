@@ -19,7 +19,6 @@ if TYPE_CHECKING:
     from gamekit.audio import Audio
     from gamekit.camera import Camera
     from gamekit.display import Display
-    from gamekit.inputs import Inputs
     from gamekit.scenes import SceneManager
     from gamekit.theme import Theme
 
@@ -89,11 +88,15 @@ class Core(metaclass=CoreMeta):
     deltatime: float = 0.0
     running: bool = False
 
-    inputs: Inputs | None = None
+    # The game's Controls subclass instance. Typed Any so a game's Ref can narrow it for its
+    # editor (`inputs: "GameControls"`) in every type-checking mode, and so games that don't
+    # narrow it don't get false errors on their own actions
+    inputs: Any = None
     mouse: pygame.Rect | None = None
 
     audio: Audio | None = None
-    # The game's own asset container; the library never reads it
+    # The game's own asset container; the library never reads it. Narrow it in the game's Ref
+    # with a bare annotation (`assets: "Assets"`) for editor completion
     assets: Any = None
 
     manager: SceneManager | None = None

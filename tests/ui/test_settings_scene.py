@@ -5,24 +5,23 @@ from pygame.locals import K_SPACE, K_a, K_d, K_e, K_q
 from gamekit import Action, Core, Scene
 from gamekit.audio import Audio
 from gamekit.display import Display
-from gamekit.inputs import Inputs
+from gamekit.inputs import Controls
 from gamekit.scenes import SceneManager
 from gamekit.theme import Theme
 from gamekit.ui import settings
 from gamekit.ui.settings import Panel, SettingsScene
 
-ACTIONS = [
-    Action("left", "Left", {"azerty": K_q, "qwerty": K_a}, mode="hold"),
-    Action("right", "Right", {"azerty": K_d, "qwerty": K_d}, mode="hold"),
-    Action("jump", "Jump", {"azerty": K_SPACE, "qwerty": K_SPACE}),
-]
+class GameControls(Controls):
+    left = Action("Left", {"azerty": K_q, "qwerty": K_a}, mode="hold")
+    right = Action("Right", {"azerty": K_d, "qwerty": K_d}, mode="hold")
+    jump = Action("Jump", {"azerty": K_SPACE, "qwerty": K_SPACE})
 
 
 @pytest.fixture(autouse=True)
 def core(screen, monkeypatch):
     Core.theme = Theme()
     Core.mouse = pygame.Rect(-100, -100, 1, 1)
-    Core.inputs = Inputs(ACTIONS)
+    Core.inputs = GameControls()
     Core.audio = Audio()
     Core.display = Display((800, 600))
     Core.manager = SceneManager()
