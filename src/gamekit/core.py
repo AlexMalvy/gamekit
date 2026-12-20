@@ -1,0 +1,82 @@
+"""Shared engine state.
+
+Every game declares its own global as a subclass::
+
+    class Ref(gamekit.Core):
+        player: "Player" = None
+
+and keeps writing ``Ref.screen``, ``Ref.inputs`` or ``Ref.player`` as usual.
+Engine fields live on ``Core`` so the library can read them without knowing
+about the game; game fields stay on ``Ref``.
+"""
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    import pygame
+
+    from gamekit.audio import Audio
+    from gamekit.camera import Camera
+    from gamekit.display import Display
+    from gamekit.inputs import Inputs
+    from gamekit.scenes import SceneManager
+    from gamekit.theme import Theme
+
+
+def _own_annotation_names(klass: type) -> set[str]:
+    """Names annotated in the class body itself, without evaluating them.
+
+    From Python 3.14, annotations are lazy (PEP 649) and no longer sit in the
+    class __dict__ unless the module uses `from __future__ import annotations`.
+    """
+    try:
+        import annotationlib  # Python 3.14+
+    except ImportError:
+        return set(vars(klass).get("__annotations__", {}))
+    return set(annotationlib.get_annotations(klass, format=annotationlib.Format.FORWARDREF))
+
+
+class CoreMeta(type):
+    def __new__(mcs, name, bases, namespace, **kwargs):
+        cls = super().__new__(mcs, name, bases, namespace, **kwargs)
+        core = globals().get("Core")
+        if core is not None:
+            declared = _own_annotation_names(cls) | {key for key in namespace if not key.startswith("__")}
+            for field in sorted(declared & _own_annotation_names(core)):
+                raise TypeError(f"'{field}' is a gamekit.Core field; pick another name")
+        return cls
+
+    def __setattr__(cls, name, value):
+        # Write to the class that declares the attribute, so `Ref.screen = x`
+        # updates Core (which the library reads) instead of shadowing it on Ref
+        for klass in cls.__mro__:
+            if name in vars(klass) or (isinstance(klass, CoreMeta) and name in _own_annotation_names(klass)):
+                type.__setattr__(klass, name, value)
+                return
+        type.__setattr__(cls, name, value)
+
+
+class Core(metaclass=CoreMeta):
+    app_name: str = ""
+
+    screen: pygame.Surface | None = None
+    display: Display | None = None
+    clock: pygame.time.Clock | None = None
+    deltatime: float = 0.0
+    running: bool = False
+
+    inputs: Inputs | None = None
+    mouse: pygame.Rect | None = None
+
+    audio: Audio | None = None
+    # The game's own asset container; the library never reads it
+    assets: Any = None
+
+    manager: SceneManager | None = None
+    camera: Camera | None = None
+    theme: Theme | None = None
+    font: pygame.Font | None = None
+
+    world_scale: float = 1.0
+    debug: bool = False
