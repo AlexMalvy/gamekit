@@ -21,3 +21,5 @@ packages = ["src/gamekit"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# The headless SDL driver used in tests has no renderer for SCALED windows
+filterwarnings = ["ignore:no fast renderer available"]
