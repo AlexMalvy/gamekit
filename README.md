@@ -86,10 +86,15 @@ asyncio.run(run_async(AppConfig("My Game", "MyGame", ACTIONS, first_scene="game"
 | `gamekit.animation`, `gamekit.timers` | Sprite animation, cooldowns with charges |
 | `gamekit.grid` | Positions, directions, grid queries; `gamekit.grid.path.find_path` with `[grid]` |
 
-## Web builds stay on Python 3.12
+## Web builds (pygbag)
 
-pygbag runs games in the browser on its own CPython 3.12, so gamekit only uses Python 3.12
-features. CI enforces it. Desktop games can run on newer versions.
+- **Python 3.12:** pygbag runs games in the browser on its own CPython 3.12, so gamekit only uses
+  Python 3.12 features (CI enforces it). Keep your game code to 3.12 too if you ship to the web.
+- **Import every third-party package your game uses in `main.py`, `pygame` included.** pygbag
+  decides what to download by scanning only `main.py`'s imports, and gamekit's own `import pygame`
+  isn't seen: without it, the browser gets an empty `pygame` module.
+- **gamekit must be copied next to `main.py`**, since pygbag can't install it from GitHub; the
+  template's `tools/build_web.py` does it for you.
 
 ## Contributing
 

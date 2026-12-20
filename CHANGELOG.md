@@ -5,6 +5,17 @@ bump (`0.2.0`) may change behavior and a patch bump (`0.1.1`) only fixes bugs.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-20
+
+Found while moving Crusader's Wrath onto gamekit.
+
+### Added
+- `Inputs.pressed(name)` and `Inputs.held(name)`: read any action either way, whatever its declared mode (e.g. jump on press normally, fly while held during a skill).
+- `Button(hover_sound=..., click_sound=...)` overrides the theme's sounds for one button.
+
+### Changed
+- A `hold` action stays held until all of its keys are up (before, releasing any one of them released the action).
+
 ## [0.1.1] - 2026-12-20
 
 ### Fixed
