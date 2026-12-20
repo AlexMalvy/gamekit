@@ -28,6 +28,9 @@ class Button:
     args: tuple = ()
     highlighted: bool = False
     hovered: bool = False
+    # Override the theme's sounds for this button; None uses the theme's
+    hover_sound: pygame.Sound | None = None
+    click_sound: pygame.Sound | None = None
 
     def update(self) -> None:
         was_hovered = self.hovered
@@ -35,9 +38,9 @@ class Button:
         if not self.hovered:
             return
         if not was_hovered:
-            _play(Core.theme.hover_sound)
+            _play(self.hover_sound or Core.theme.hover_sound)
         if Core.inputs.left_click and self.action:
-            _play(Core.theme.click_sound)
+            _play(self.click_sound or Core.theme.click_sound)
             self.action(*self.args)
 
     def draw(self) -> None:

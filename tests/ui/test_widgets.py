@@ -85,3 +85,31 @@ def test_tabbar_select_calls_back_only_on_change():
     assert seen == ["B"] and tabs.selected == "B"
     tabs.update()
     assert tabs.buttons["B"].highlighted and not tabs.buttons["A"].highlighted
+
+
+def test_button_click_sound_overrides_theme():
+    Core.theme.click_sound = FakeSound()
+    own = FakeSound()
+    button = Button("Back", action=lambda: None, click_sound=own)
+    hover(button.rect)
+    Core.inputs.left_click = True
+    button.update()
+    assert own.plays == 1 and Core.theme.click_sound.plays == 0
+
+
+def test_button_hover_sound_overrides_theme():
+    Core.theme.hover_sound = FakeSound()
+    own = FakeSound()
+    button = Button("Back", hover_sound=own)
+    hover(button.rect)
+    button.update()
+    assert own.plays == 1 and Core.theme.hover_sound.plays == 0
+
+
+def test_button_without_override_uses_theme():
+    Core.theme.click_sound = FakeSound()
+    button = Button("Go", action=lambda: None)
+    hover(button.rect)
+    Core.inputs.left_click = True
+    button.update()
+    assert Core.theme.click_sound.plays == 1
