@@ -58,3 +58,21 @@ def test_annotation_only_game_field_with_unresolved_name():
     Ref.player = 1
     assert vars(Ref)["player"] == 1
     assert not hasattr(Core, "player")
+
+
+def test_core_field_write_does_not_reimport(monkeypatch):
+    import builtins
+
+    class Ref(Core):
+        pass
+
+    real_import, calls = builtins.__import__, []
+
+    def counting_import(name, *args, **kwargs):
+        calls.append(name)
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", counting_import)
+    Ref.deltatime = 0.1
+    Ref.undeclared = 1
+    assert calls == []

@@ -63,3 +63,10 @@ def test_switch_cancels_rebinding(manager):
     Core.inputs.activate_input_setter("x")
     manager.switch("a")
     assert not Core.inputs.mapping
+
+
+def test_switch_without_reset_keeps_scene_state(manager):
+    manager.switch("a")
+    manager.switch("b")
+    manager.switch("a", reset=False)
+    assert manager.log == ["reset a", "leave a", "reset b", "leave b"]

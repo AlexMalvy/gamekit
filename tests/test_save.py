@@ -84,3 +84,22 @@ def test_web_keys_prefixed(monkeypatch):
     save.write_save("settings.json", "x")
     assert storage == {"MyGame/settings.json": "x"}
     assert save.read_save("settings.json") == "x"
+
+
+def test_non_utf8_file_keeps_defaults(tmp_path):
+    (tmp_path / "settings.json").write_bytes(b"\xff\xfe\x00garbage")
+    save.load_display_settings()
+    save.load_settings()
+    assert Core.audio.music_volume == 1.0
+
+
+def test_nan_volume_ignored(tmp_path):
+    (tmp_path / "settings.json").write_text('{"music_volume": NaN, "sfx_volume": Infinity}')
+    save.load_settings()
+    assert (Core.audio.music_volume, Core.audio.sfx_volume) == (1.0, 1.0)
+
+
+def test_deeply_nested_json_keeps_defaults(tmp_path):
+    (tmp_path / "settings.json").write_text("[" * 100000 + "]" * 100000)
+    save.load_settings()
+    assert Core.audio.music_volume == 1.0

@@ -24,15 +24,20 @@ if TYPE_CHECKING:
     from gamekit.theme import Theme
 
 
+try:
+    # Imported once: a failing import isn't cached, and retrying it on every Ref write is slow on web
+    import annotationlib  # novermin  (Python 3.14+, guarded by the ImportError fallback)
+except ImportError:
+    annotationlib = None
+
+
 def _own_annotation_names(klass: type) -> set[str]:
     """Names annotated in the class body itself, without evaluating them.
 
     From Python 3.14, annotations are lazy (PEP 649) and no longer sit in the
     class __dict__ unless the module uses `from __future__ import annotations`.
     """
-    try:
-        import annotationlib  # novermin  (Python 3.14+, guarded by the ImportError fallback)
-    except ImportError:
+    if annotationlib is None:
         return set(vars(klass).get("__annotations__", {}))
     return set(annotationlib.get_annotations(klass, format=annotationlib.Format.FORWARDREF))  # novermin
 

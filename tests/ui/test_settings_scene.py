@@ -66,3 +66,18 @@ def test_extra_panel_tab_added():
 def test_leave_saves_settings(core):
     SettingsScene().leave()
     assert core == [1]
+
+
+def test_back_does_not_reset_previous_scene():
+    resets = []
+
+    class Pause(Scene):
+        def reset(self):
+            resets.append(1)
+
+    Core.manager.register("pause", Pause())
+    Core.manager.register("settings", SettingsScene())
+    Core.manager.switch("pause")
+    Core.manager.switch("settings")
+    Core.manager.current.back()
+    assert Core.manager.current_name == "pause" and resets == [1]

@@ -5,6 +5,7 @@ the browser's localStorage under `<app_name>/<file>`, because every game hosted 
 site (itch.io, for example) shares one localStorage.
 """
 import json
+import math
 from pathlib import Path
 
 import pygame
@@ -64,8 +65,8 @@ def load_settings() -> None:
 # JSON helpers, also used by games for their own files
 
 def is_number(value) -> bool:
-    # bool is a subclass of int, but true/false is not a valid number here
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    # bool is a subclass of int, but true/false is not a valid number here; JSON also allows NaN and Infinity
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def read_json(file_name: str) -> dict | None:
@@ -75,7 +76,7 @@ def read_json(file_name: str) -> dict | None:
 
     try:
         data = json.loads(text)
-    except json.JSONDecodeError:
+    except (ValueError, RecursionError):  # JSONDecodeError is a ValueError; absurd nesting recurses
         print(f"Ignoring corrupted {file_name}")
         return None
     if not isinstance(data, dict):
@@ -111,7 +112,7 @@ def read_save(file_name: str) -> str | None:
         return save_path(file_name).read_text(encoding="utf-8")
     except FileNotFoundError:
         return None
-    except (OSError, pygame.error) as error:
+    except (OSError, ValueError, pygame.error) as error:  # ValueError: not valid UTF-8
         print(f"Could not read {file_name}: {error}")
         return None
 

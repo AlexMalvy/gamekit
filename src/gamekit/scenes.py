@@ -24,7 +24,8 @@ class SceneManager:
             raise ValueError(f"Scene name '{name}' is reserved or already registered")
         self.scenes[name] = scene
 
-    def switch(self, name: str) -> None:
+    def switch(self, name: str, *, reset: bool = True) -> None:
+        """Go to a scene. With reset=False it resumes where it was, e.g. back from a pause or settings screen."""
         if name == "quit":
             pygame.event.post(pygame.event.Event(pygame.QUIT))
             return
@@ -36,4 +37,5 @@ class SceneManager:
             self.current.leave()
         self.previous = self.current_name
         self.current, self.current_name = scene, name
-        scene.reset()
+        if reset:
+            scene.reset()

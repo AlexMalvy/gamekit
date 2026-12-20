@@ -6,7 +6,7 @@ through pull requests that the maintainer (Alex) reviews.
 ## The flow
 
 1. **Open an issue** describing the bug or the feature, and which game needs it.
-2. **Open a pull request** from a branch (or a fork). Include tests and a line under
+2. **Open a pull request** from your fork (teammates aren't added as collaborators, see `docs/branch-protection.md`). Include tests and a line under
    `## [Unreleased]` in `CHANGELOG.md`. CI must pass: tests on Python 3.12 and 3.14, and the
    `vermin` check.
 3. **Review.** The maintainer merges, asks for changes, or declines things that are too specific to

@@ -140,9 +140,11 @@ class SettingsScene(Scene):
         Core.inputs.cancel_input_setter()
 
     def back(self) -> None:
-        target = Core.manager.previous or self.fallback
-        if target:
-            Core.manager.switch(target)
+        # The previous scene resumes as it was (a pause menu keeps the run); the fallback starts fresh
+        if Core.manager.previous:
+            Core.manager.switch(Core.manager.previous, reset=False)
+        elif self.fallback:
+            Core.manager.switch(self.fallback)
 
     def update(self) -> None:
         self.back_button.update()

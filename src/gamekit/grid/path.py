@@ -7,7 +7,8 @@ from gamekit.grid.position import Position
 def find_path(grid: Grid, start: Position, goal: Position, *,
               is_blocked: Callable[[Position], bool] | None = None,
               stop_next_to_blocked_goal: bool = True) -> list[Position]:
-    """Shortest orthogonal path (A*), excluding `start`. Empty when there is none.
+    """Shortest orthogonal path (A*), excluding `start`. Empty when there is none, or when
+    `start` or `goal` is outside the grid.
 
     When the goal itself is blocked (another unit stands there, say) and
     `stop_next_to_blocked_goal` is set, the path ends on the cell next to it.
@@ -18,6 +19,9 @@ def find_path(grid: Grid, start: Position, goal: Position, *,
         from pathfinding.finder.a_star import AStarFinder
     except ImportError as error:
         raise ImportError("find_path needs the grid extra: pip install 'gamekit[grid]'") from error
+
+    if not (grid.contains(start) and grid.contains(goal)):
+        return []
 
     def walkable(pos: Position) -> int:
         if pos in (start, goal):

@@ -1,17 +1,28 @@
-# Branch protection for `main`
+# Protecting `main` (only Alex merges)
 
-Set this once on GitHub: **Settings → Branches → Add branch ruleset** (or classic "branch protection rule") for `main`.
+`AlexMalvy/gamekit` is a personal-account repository. On those, every collaborator you add gets
+write access, which includes merging pull requests (the Read/Triage roles exist only for
+organization repos). So the rule that keeps merging to Alex is simple:
 
-- **Require a pull request before merging:** on.
-  - Required approvals: 0 if only Alex merges; 1 if another maintainer joins later.
-- **Require status checks to pass:** on, with these checks (they appear after CI has run once on a PR):
+**Don't add jam teammates as collaborators.** The repo is public: teammates fork it and open pull
+requests from their fork. Alex stays the only account with write access.
+
+Then set a ruleset once, so `main` only changes through green pull requests, even for Alex:
+**Settings → Rules → Rulesets → New branch ruleset**, target the default branch (`main`).
+
+- **Restrict deletions:** on.
+- **Block force pushes:** on.
+- **Require a pull request before merging:** on, with **0 required approvals** (GitHub doesn't
+  let you approve your own pull request, and Alex is the only merger anyway).
+- **Require status checks to pass:** on, with these checks (they can be picked once CI has run on
+  a pull request):
   - `test (3.12)`
   - `test (3.14)`
   - `vermin`
-  - "Require branches to be up to date before merging": on.
-- **Block force pushes:** on.
-- **Restrict deletions:** on.
-- **Restrict who can push / bypass list:** only Alex (`AlexMalvy`). Collaborators get **Read** or
-  **Triage** access, so they can open issues and pull requests from forks but can't merge.
+  - Turn on "Require branches to be up to date before merging".
+- **Bypass list:** leave empty.
 
-Releases are tags (`vX.Y.Z`) created by Alex after merging; see `CONTRIBUTING.md`.
+If gamekit ever moves to a GitHub organization, teammates can get the **Triage** role there
+(manage issues and pull requests, no merging), and "Restrict who can push" becomes available.
+
+Releases are tags (`vX.Y.Z`) that Alex creates after merging; see `CONTRIBUTING.md`.

@@ -45,3 +45,8 @@ def test_missing_dependency_message(monkeypatch):
     monkeypatch.setitem(sys.modules, "pathfinding", None)
     with pytest.raises(ImportError, match=r"gamekit\[grid\]"):
         find_path(Grid(2, 2, 10), P(0, 0), P(1, 1))
+
+
+@pytest.mark.parametrize("start, goal", [(P(0, 0), P(5, 0)), (P(0, 0), P(-1, 0)), (P(-1, 0), P(2, 0))])
+def test_positions_outside_grid_have_no_path(start, goal):
+    assert find_path(Grid(5, 4, 10), start, goal) == []

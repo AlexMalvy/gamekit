@@ -14,6 +14,10 @@ from gamekit.core import Core
 
 PRESETS = ("azerty", "qwerty")
 BUILTINS = ("escape", "enter", "debug", "toggle_fullscreen", "left_click", "left_held")
+# Instance attributes of Inputs; an action with one of these names would be unreadable
+_RESERVED = ("actions", "mapping", "target")
+# Keys with a built-in meaning, which no action may be rebound to
+_BUILTIN_KEYS = (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_F3, pygame.K_F11)
 # Built-ins that are only true on the frame they happen
 _BUILTIN_PRESSES = ("escape", "enter", "debug", "toggle_fullscreen", "left_click")
 
@@ -34,7 +38,7 @@ class Inputs:
     def __init__(self, actions: list[Action], preset: str = "azerty"):
         names = set()
         for action in actions:
-            if action.name in BUILTINS or action.name in names or hasattr(Inputs, action.name) or action.name.startswith("_"):
+            if action.name in BUILTINS or action.name in _RESERVED or action.name in names or hasattr(Inputs, action.name) or action.name.startswith("_"):
                 raise ValueError(f"Action name '{action.name}' is already taken; pick another name")
             names.add(action.name)
 
@@ -76,6 +80,10 @@ class Inputs:
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.QUIT:
             Core.running = False
+
+        elif event.type == pygame.WINDOWFOCUSLOST:
+            # The key-up events of keys released elsewhere never arrive
+            self.release_holds()
 
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             self._state["left_click"] = True
@@ -119,6 +127,11 @@ class Inputs:
             if self._matches(action, event.key):
                 self._state[action.name] = True
 
+    def release_holds(self) -> None:
+        for action in self.actions:
+            if action.mode == "hold":
+                self._state[action.name] = False
+
     def _matches(self, action: Action, key: int) -> bool:
         return key == self._keys[action.name] or key in action.fixed
 
@@ -130,8 +143,11 @@ class Inputs:
     def use_preset(self, preset: str) -> None:
         if preset not in PRESETS:
             raise ValueError(f"Unknown preset '{preset}', expected one of {PRESETS}")
+        self._preset = preset
         for action in self.actions:
             self._keys[action.name] = action.keys[preset]
+        # A held key may no longer be bound, and its key-up would be missed
+        self.release_holds()
 
     def activate_input_setter(self, name: str) -> None:
         self.mapping = True
@@ -142,12 +158,17 @@ class Inputs:
         self.target = ""
 
     def _rebind(self, name: str, key: int) -> None:
+        """Bind `key` to `name`. Keys with a fixed meaning are refused and rebinding stays active."""
+        fixed_keys = {fixed for action in self.actions for fixed in action.fixed}
+        if key in _BUILTIN_KEYS or key in fixed_keys:
+            return
         if name in self._keys:
             # A key drives a single action: whoever had it takes this action's old key
             for other, other_key in self._keys.items():
                 if other != name and other_key == key:
                     self._keys[other] = self._keys[name]
             self._keys[name] = key
+        self.release_holds()
         self.cancel_input_setter()
 
     def get_bindings(self) -> dict[str, str]:
@@ -163,3 +184,10 @@ class Inputs:
                 self._keys[name] = pygame.key.key_code(key_name)
             except ValueError:
                 continue
+
+        # A hand-edited or corrupted file can give two actions the same key: those go back to defaults
+        defaults = {action.name: action.keys[self._preset] for action in self.actions}
+        keys = list(self._keys.values())
+        for name, key in self._keys.items():
+            if keys.count(key) > 1:
+                self._keys[name] = defaults[name]

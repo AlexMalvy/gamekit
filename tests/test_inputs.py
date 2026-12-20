@@ -116,3 +116,41 @@ def test_mouse_click_and_held(inputs):
     assert not inputs.left_click and inputs.left_held
     inputs.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=(0, 0)))
     assert not inputs.left_held
+
+
+@pytest.mark.parametrize("name", ["target", "mapping", "actions"])
+def test_instance_attribute_names_rejected(name):
+    with pytest.raises(ValueError, match=name):
+        Inputs([Action(name, "X", {"azerty": K_e, "qwerty": K_e})])
+
+
+def test_rebind_to_fixed_key_refused(inputs):
+    inputs.activate_input_setter("jump")
+    inputs.handle_event(down(K_LEFT))
+    assert inputs.key_for("jump") == K_SPACE
+    assert inputs.mapping
+
+
+@pytest.mark.parametrize("key", [K_RETURN, pygame.K_KP_ENTER, pygame.K_F3])
+def test_rebind_to_builtin_key_refused(inputs, key):
+    inputs.activate_input_setter("jump")
+    inputs.handle_event(down(key))
+    assert inputs.key_for("jump") == K_SPACE
+    assert inputs.mapping and not inputs.enter
+
+
+def test_loaded_duplicate_bindings_fall_back_to_defaults(inputs):
+    inputs.set_bindings({"left": "x", "jump": "x"})
+    assert inputs.key_for("left") == K_q and inputs.key_for("jump") == K_SPACE
+
+
+def test_focus_loss_releases_hold_actions(inputs):
+    inputs.handle_event(down(K_q))
+    inputs.handle_event(pygame.event.Event(pygame.WINDOWFOCUSLOST))
+    assert not inputs.left
+
+
+def test_preset_change_releases_hold_actions(inputs):
+    inputs.handle_event(down(K_q))
+    inputs.use_preset("qwerty")
+    assert not inputs.left
