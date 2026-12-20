@@ -113,3 +113,20 @@ def test_button_without_override_uses_theme():
     Core.inputs.left_click = True
     button.update()
     assert Core.theme.click_sound.plays == 1
+
+
+def test_button_click_is_consumed():
+    # Whatever runs after the button this frame (the game behind a menu) doesn't see the click
+    button = Button("Go", action=lambda: None)
+    hover(button.rect)
+    Core.inputs.left_click = True
+    button.update()
+    assert Core.inputs.left_click is False
+
+
+def test_button_without_action_leaves_the_click():
+    button = Button("Label")
+    hover(button.rect)
+    Core.inputs.left_click = True
+    button.update()
+    assert Core.inputs.left_click is True
