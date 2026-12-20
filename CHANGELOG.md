@@ -5,6 +5,11 @@ bump (`0.2.0`) may change behavior and a patch bump (`0.1.1`) only fixes bugs.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-20
+
+### Fixed
+- Saved settings are now loaded before the game's `setup()`, so the settings scene's volume sliders show the saved volumes instead of 100% after a restart (dragging them used to overwrite the saved value).
+
 ## [0.1.0] - 2026-12-20
 
 First release, extracted from Ping, Crusader's Wrath and Unbroken.

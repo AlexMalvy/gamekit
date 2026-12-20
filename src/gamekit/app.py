@@ -40,6 +40,7 @@ async def run_async(config: AppConfig, setup: Callable[[], None], *, max_frames:
     """Start the game: create the engine objects, call `setup()`, then run the loop.
 
     `setup()` loads the game's assets, may replace `Core.theme`, and registers its scenes.
+    Saved settings (volumes, keybindings, fullscreen) are already applied when it runs.
     """
     if IS_WEB:
         # In the browser, SDL_mixer's audio callback is pumped from the same
@@ -73,9 +74,10 @@ async def run_async(config: AppConfig, setup: Callable[[], None], *, max_frames:
     Core.manager = SceneManager()
     Core.camera = Camera()
 
-    setup()
-    # After setup, so the saved sfx volume applies to the sounds the game just loaded
+    # Before setup, so scenes built there (the settings scene's sliders, say) start from the saved
+    # values. Sounds the game loads in setup get the saved sfx volume as they register.
     save.load_settings()
+    setup()
     Core.manager.switch(config.first_scene)
 
     profiler = FrameProfiler() if config.profiler else None
