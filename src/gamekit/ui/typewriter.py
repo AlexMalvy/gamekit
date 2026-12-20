@@ -19,9 +19,11 @@ class Typewriter:
         self.speed = speed
         self.timeout = timeout
 
-        self.rect = rect or pygame.FRect(0, 0, 0, 0)
+        # `is None`, not `or`: a rect with a width but no height yet is falsy in pygame
+        self.rect = rect if rect is not None else pygame.FRect(0, 0, 0, 0)
         if self.rect.width == 0:
-            self.rect.width = self.font.size(text)[0]
+            # One line, with room for the outline, which is wider than the text itself
+            self.rect.width = self.font.size(text)[0] + 2 * thickness(3)
 
         self.character: float = 0
         self.remaining_timeout: float | None = None

@@ -46,3 +46,22 @@ def test_draw_does_not_advance_text():
     writer = Typewriter("Hello")
     writer.draw()
     assert writer.character == 0
+
+
+def test_given_rect_with_zero_height_is_kept():
+    # Callers give a position and a width; the height follows the text. A zero-height pygame
+    # rect is falsy, which must not make the typewriter drop it.
+    import pygame
+
+    rect = pygame.FRect(100, 400, 300, 0)
+    writer = Typewriter("In a distant future, humanity has moved on", rect)
+    assert writer.rect is rect
+
+
+def test_auto_width_keeps_outline_on_the_same_lines():
+    # Without a width, the text gets one line: its outline, which is wider, must not wrap
+    writer = Typewriter("Take up your blade; I walk beside you.")
+    writer.skip()
+    writer.draw()
+    outline, text = writer._rendered
+    assert outline.get_height() <= text.get_height() + 2 * 3
