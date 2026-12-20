@@ -5,6 +5,12 @@ bump (`0.2.0`) may change behavior and a patch bump (`0.1.1`) only fixes bugs.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-20
+
+### Fixed
+- `Typewriter` ignored a rect given with a width but zero height (a zero-height pygame rect is falsy), so the text was drawn at the top-left of the screen without wrapping.
+- `Typewriter` without a width: its outline no longer wraps the last word onto a second line.
+
 ## [0.2.0] - 2026-12-20
 
 Found while moving Crusader's Wrath onto gamekit.
