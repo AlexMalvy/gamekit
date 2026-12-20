@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "gamekit"
-version = "0.2.1"
+version = "0.3.0"
 description = "Shared foundation for pygame-ce games: app loop, scenes, inputs, saving, UI and more."
 readme = "README.md"
 license = "MIT"
