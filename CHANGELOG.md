@@ -14,7 +14,8 @@ First release, extracted from Ping, Crusader's Wrath and Unbroken.
 - `AppConfig` and `run_async` / `run`: startup and the async main loop (desktop and pygbag).
 - Scenes: `Scene` and a registry-based `SceneManager` that remembers the previous scene.
 - `Display`: fixed render resolution, scaled fullscreen, F11 / Alt+Enter.
-- `Inputs`: declared actions (`press` / `hold`), AZERTY/QWERTY presets, rebinding with key swapping.
+- `Inputs`: declared actions (`press` / `hold`), AZERTY/QWERTY presets, rebinding with key swapping (fixed and built-in keys are refused).
+- `SceneManager.switch(name, reset=False)` resumes a scene as it was.
 - `Audio` volumes and asset loaders (`load_image`, `load_sheet`, `load_sound`, `load_font`).
 - Saves: versioned JSON settings (volumes, keybindings, fullscreen), crash-safe writes, browser localStorage on web.
 - `render_text` cache, `Theme`, world-scale helpers, `Camera` with world/screen conversion.
