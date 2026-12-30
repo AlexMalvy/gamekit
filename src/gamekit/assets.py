@@ -48,8 +48,24 @@ def load_sheet(path: str | Path, *, scale: float = 1, flip_x: bool = False,
     return frames
 
 
-def load_sound(path: str | Path, *, base_volume: float = 1) -> pygame.Sound:
-    """Load a sound; its base volume is kept so the player's sfx volume applies on top of it."""
+class _SilentSound:
+    """Playback fallback for games running without a mixer."""
+
+    def play(self, loops: int = 0, maxtime: int = 0, fade_ms: int = 0) -> None:
+        return None
+
+    def stop(self) -> None:
+        pass
+
+    def set_volume(self, volume: float) -> None:
+        pass
+
+
+def load_sound(path: str | Path, *, base_volume: float = 1) -> pygame.Sound | _SilentSound:
+    """Load a sound with its base volume, or return silent playback without a mixer."""
+    if pygame.mixer.get_init() is None:
+        return _SilentSound()
+
     sound = pygame.Sound(file=path)
     sound.set_volume(base_volume)
     if Core.audio is not None:

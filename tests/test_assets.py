@@ -2,7 +2,7 @@ import pygame
 import pytest
 
 from gamekit import Core
-from gamekit.assets import load_image, load_sheet
+from gamekit.assets import load_image, load_sheet, load_sound
 
 
 @pytest.fixture(autouse=True)
@@ -36,3 +36,22 @@ def test_world_scale_applies(tmp_path):
 def test_flip_x(tmp_path):
     image = load_image(save(tmp_path, (4, 4), left_red=True), flip_x=True)
     assert image.get_at((3, 0))[:3] == (255, 0, 0)
+
+
+def test_load_sound_without_mixer(monkeypatch, tmp_path):
+    monkeypatch.setattr(pygame.mixer, "get_init", lambda: None)
+    sound = load_sound(tmp_path / "missing.wav")
+    sound.set_volume(0.5)
+    assert sound.play(loops=1, fade_ms=10) is None
+    sound.stop()
+
+
+def test_load_sound_propagates_errors_with_mixer(monkeypatch, tmp_path):
+    monkeypatch.setattr(pygame.mixer, "get_init", lambda: (44100, -16, 2))
+
+    def fail(*, file):
+        raise FileNotFoundError(file)
+
+    monkeypatch.setattr(pygame, "Sound", fail)
+    with pytest.raises(FileNotFoundError):
+        load_sound(tmp_path / "missing.wav")

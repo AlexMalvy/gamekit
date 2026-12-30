@@ -7,6 +7,7 @@ bump (`0.2.0`) may change behavior and a patch bump (`0.1.1`) only fixes bugs.
 
 ### Fixed
 
+- `load_sound` now returns silent playback when the mixer is unavailable.
 - Without an audio device, a game crashed from its second launch on (`pygame.error: mixer not
   initialized`), as soon as there were saved volumes to apply. Moving the volume sliders did the same.
 
