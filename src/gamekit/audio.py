@@ -32,4 +32,6 @@ class Audio:
             sound.set_volume(base_volume * sfx_volume)
 
     def apply_music_volume(self) -> None:
-        pygame.mixer.music.set_volume(self.track_base_volume * self.music_volume)
+        # No mixer without an audio device: the volume is kept, there's just nothing to apply it to
+        if pygame.mixer.get_init():
+            pygame.mixer.music.set_volume(self.track_base_volume * self.music_volume)

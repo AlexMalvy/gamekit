@@ -1,5 +1,6 @@
 import wave
 
+import pygame
 import pytest
 
 from gamekit import Core
@@ -37,3 +38,13 @@ def test_music_volume_combines_track_and_player(monkeypatch):
     audio.set_track_base_volume(0.5)
     audio.set_music_volume(0.4)
     assert applied[-1] == pytest.approx(0.2)
+
+
+def test_volumes_are_kept_without_an_audio_device():
+    """The saved settings are applied at launch, whether or not there is one."""
+    pygame.mixer.quit()
+    audio = Audio()
+    audio.set_music_volume(0.3)
+    audio.set_track_base_volume(0.5)
+    audio.set_sfx_volume(0.4)
+    assert (audio.music_volume, audio.track_base_volume, audio.sfx_volume) == (0.3, 0.5, 0.4)
